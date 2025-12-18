@@ -1,0 +1,1330 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniMind 3D Bangladesh — Journey Through Bengal's Heritage</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0a3d2e, #1a6b4f, #0d5d4a);
+            color: #fff;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        .bangla-font {
+            font-family: 'Hind Siliguri', sans-serif;
+        }
+        
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            background: linear-gradient(135deg, #0a3d2e, #1a6b4f, #0d5d4a);
+        }
+        
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background: radial-gradient(circle, rgba(0, 128, 64, 0.1) 0%, transparent 70%);
+            animation: rotate 30s linear infinite;
+        }
+        
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Glassmorphism UI */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* 3D Canvas Container */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+        
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 128, 64, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(0, 128, 64, 0.8); }
+        }
+        
+        .float-animation {
+            animation: float 4s ease-in-out infinite;
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .glow-animation {
+            animation: glow 2s ease-in-out infinite;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 128, 64, 0.5);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 128, 64, 0.7);
+        }
+        
+        /* Knowledge Tree Styles */
+        .tree-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .tree-branch {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .tree-branch:hover {
+            transform: scale(1.1);
+        }
+        
+        .tree-branch::before {
+            content: '';
+            position: absolute;
+            width: 2px;
+            height: 60px;
+            background: linear-gradient(to bottom, transparent, rgba(0, 128, 64, 0.5));
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        /* Lesson Card Styles */
+        .lesson-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .lesson-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .lesson-card:hover::before {
+            left: 100%;
+        }
+        
+        .lesson-card:hover {
+            transform: translateY(-10px) rotateX(5deg);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* Quiz Styles */
+        .quiz-container {
+            perspective: 1000px;
+        }
+        
+        .quiz-question {
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+        
+        .quiz-option {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .quiz-option::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .quiz-option:hover::after {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .quiz-option:hover {
+            transform: translateX(10px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .quiz-option.selected {
+            background: rgba(0, 128, 64, 0.2);
+            border: 2px solid #008040;
+            transform: translateX(10px);
+        }
+        
+        .quiz-option.correct {
+            background: rgba(72, 187, 120, 0.2);
+            border: 2px solid #48bb78;
+            animation: correctPulse 0.6s ease;
+        }
+        
+        .quiz-option.incorrect {
+            background: rgba(245, 101, 101, 0.2);
+            border: 2px solid #f56565;
+            animation: shake 0.5s ease;
+        }
+        
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        /* Loading Animation */
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid #008040;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Notification Styles */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        /* 3D Model Viewer */
+        .model-viewer {
+            width: 100%;
+            height: 400px;
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            background: radial-gradient(ellipse at center, rgba(0, 128, 64, 0.1) 0%, transparent 70%);
+        }
+        
+        /* Interactive Hotspots */
+        .hotspot {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: rgba(0, 128, 64, 0.8);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2s infinite;
+            transition: all 0.3s ease;
+        }
+        
+        .hotspot:hover {
+            transform: scale(1.2);
+            background: rgba(0, 128, 64, 1);
+        }
+        
+        .hotspot::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 128, 64, 0.5);
+            animation: ripple 2s infinite;
+        }
+        
+        @keyframes ripple {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+        
+        /* Progress Ring */
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s;
+            stroke: #008040;
+            stroke-width: 4;
+            fill: transparent;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .glass {
+                padding: 1rem;
+            }
+            
+            .lesson-card {
+                margin-bottom: 1rem;
+            }
+        }
+        
+        /* Special text effects */
+        .glow-text {
+            text-shadow: 0 0 10px rgba(0, 128, 64, 0.8),
+                         0 0 20px rgba(0, 128, 64, 0.6),
+                         0 0 30px rgba(0, 128, 64, 0.4);
+        }
+        
+        /* Interactive buttons */
+        .btn-3d {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-3d::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: inherit;
+            transform: translateZ(-10px);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-3d:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-3d:active {
+            transform: translateY(0);
+        }
+        
+        /* Bangladesh flag colors */
+        .bd-green {
+            color: #006a4e;
+        }
+        
+        .bd-red {
+            color: #f42a41;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-animation"></div>
+    
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+    
+    <!-- Main App Container -->
+    <div id="app" class="min-h-screen flex flex-col relative z-10">
+        <!-- Header -->
+        <header class="glass m-4 p-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-green-600 to-red-500 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-landmark text-white"></i>
+                </div>
+                <h1 class="text-xl font-bold bangla-font">মিনিমাইন্ড ৩ডি বাংলাদেশ</h1>
+            </div>
+            <nav class="flex space-x-2">
+                <button id="home-btn" class="px-4 py-2 rounded-lg hover:bg-white hover:bg-opacity-10 transition flex items-center">
+                    <i class="fas fa-home mr-2"></i>Home
+                </button>
+                <button id="progress-btn" class="px-4 py-2 rounded-lg hover:bg-white hover:bg-opacity-10 transition flex items-center">
+                    <i class="fas fa-chart-line mr-2"></i>Progress
+                </button>
+                <button id="profile-btn" class="px-4 py-2 rounded-lg hover:bg-white hover:bg-opacity-10 transition flex items-center">
+                    <i class="fas fa-user mr-2"></i>Profile
+                </button>
+            </nav>
+        </header>
+        
+        <!-- Main Content -->
+        <main class="flex-grow flex items-center justify-center p-4">
+            <!-- Home View -->
+            <div id="home-view" class="w-full max-w-6xl">
+                <div class="glass p-8 text-center">
+                    <h2 class="text-5xl font-bold mb-4 glow-text bangla-font">
+                        বাংলাদেশের ঐতিহ্য ভ্রমণ
+                    </h2>
+                    <p class="text-xl mb-8 opacity-80">একটি 3D বিশ্বে একসময়ে • 5 মিনিটে শিখুন</p>
+                    
+                    <div class="mb-10">
+                        <h3 class="text-2xl font-semibold mb-4">আজকের অভিযান</h3>
+                        <div class="glass-dark p-8 rounded-2xl inline-block transform hover:scale-105 transition">
+                            <div class="flex items-center justify-center space-x-6">
+                                <div class="text-6xl float-animation">
+                                    <i class="fas fa-map-marked-alt text-green-400"></i>
+                                </div>
+                                <div class="text-left">
+                                    <h4 class="text-3xl font-bold mb-2 bangla-font">বাংলাদেশের ইতিহাস</h4>
+                                    <p class="opacity-80">প্রাচীন যুগ থেকে স্বাধীনতা পর্যন্ত বাংলাদেশের যাত্রা</p>
+                                    <div class="mt-3 flex items-center space-x-4 text-sm">
+                                        <span><i class="fas fa-clock mr-1"></i>5 মিনিট</span>
+                                        <span><i class="fas fa-signal mr-1"></i>মধ্যবর্তী</span>
+                                        <span><i class="fas fa-star mr-1"></i>4.9</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="start-lesson-btn" class="btn-3d bg-gradient-to-r from-green-600 via-red-500 to-yellow-500 text-white px-10 py-5 rounded-full text-xl font-semibold hover:from-green-700 hover:via-red-600 hover:to-yellow-600 transition-all duration-300 glow-animation">
+                        <i class="fas fa-rocket mr-3"></i>অভিযান শুরু করুন
+                    </button>
+                    
+                    <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="lesson-card glass-dark p-6 rounded-2xl">
+                            <div class="text-5xl mb-4 float-animation">
+                                <i class="fas fa-monument text-yellow-400"></i>
+                            </div>
+                            <h4 class="text-xl font-semibold mb-2 bangla-font">প্রাচীন বাংলা</h4>
+                            <p class="opacity-80 text-sm mb-3">পাল সাম্রাজ্য থেকে সেন শাসন পর্যন্ত</p>
+                            <div class="flex justify-between items-center text-xs opacity-60">
+                                <span><i class="fas fa-users mr-1"></i>3.2k শিক্ষার্থী</span>
+                                <span><i class="fas fa-lock-open mr-1"></i>বিনামূল্যে</span>
+                            </div>
+                        </div>
+                        <div class="lesson-card glass-dark p-6 rounded-2xl">
+                            <div class="text-5xl mb-4 float-animation">
+                                <i class="fas fa-crown text-red-400"></i>
+                            </div>
+                            <h4 class="text-xl font-semibold mb-2 bangla-font">মুঘল আমল</h4>
+                            <p class="opacity-80 text-sm mb-3">সুবাহ বাংলার স্বর্ণযুগ অন্বেষণ</p>
+                            <div class="flex justify-between items-center text-xs opacity-60">
+                                <span><i class="fas fa-users mr-1"></i>2.8k শিক্ষার্থী</span>
+                                <span><i class="fas fa-lock-open mr-1"></i>বিনামূল্যে</span>
+                            </div>
+                        </div>
+                        <div class="lesson-card glass-dark p-6 rounded-2xl">
+                            <div class="text-5xl mb-4 float-animation">
+                                <i class="fas fa-flag text-green-400"></i>
+                            </div>
+                            <h4 class="text-xl font-semibold mb-2 bangla-font">স্বাধীনতা যুদ্ধ</h4>
+                            <p class="opacity-80 text-sm mb-3">১৯৭১: বাংলাদেশের জন্মকথা</p>
+                            <div class="flex justify-between items-center text-xs opacity-60">
+                                <span><i class="fas fa-users mr-1"></i>4.5k শিক্ষার্থী</span>
+                                <span><i class="fas fa-lock-open mr-1"></i>বিনামূল্যে</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Lesson View -->
+            <div id="lesson-view" class="w-full max-w-6xl hidden">
+                <div class="glass p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-3xl font-bold bangla-font">বাংলাদেশের ইতিহাস: অতীত থেকে বর্তমান</h2>
+                        <button id="exit-lesson-btn" class="px-4 py-2 rounded-lg hover:bg-white hover:bg-opacity-10 transition">
+                            <i class="fas fa-times mr-2"></i>বাহির
+                        </button>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm opacity-80">পাঠ অগ্রগতি</span>
+                            <span class="text-sm opacity-80" id="progress-text">0/5</span>
+                        </div>
+                        <div class="w-full bg-gray-800 rounded-full h-3">
+                            <div id="progress-bar" class="bg-gradient-to-r from-green-600 to-red-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <div id="lesson-content" class="mb-6">
+                        <!-- Lesson content will be dynamically inserted here -->
+                    </div>
+                    
+                    <div class="flex justify-between">
+                        <button id="prev-btn" class="px-6 py-3 rounded-lg bg-gray-800 hover:bg-gray-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-arrow-left mr-2"></i>পূর্ববর্তী
+                        </button>
+                        <button id="next-btn" class="px-6 py-3 rounded-lg bg-gradient-to-r from-green-600 to-red-500 hover:from-green-700 hover:to-red-600 transition">
+                            পরবর্তী<i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Progress View -->
+            <div id="progress-view" class="w-full max-w-6xl hidden">
+                <div class="glass p-8">
+                    <h2 class="text-4xl font-bold mb-8 text-center bangla-font">আপনার জ্ঞান বিশ্ব</h2>
+                    
+                    <div class="tree-container flex justify-center items-end mb-12">
+                        <!-- Tree visualization -->
+                        <div class="relative">
+                            <div class="w-12 h-40 bg-gradient-to-b from-green-700 to-green-900 rounded-t-lg mx-auto"></div>
+                            <div class="flex justify-center space-x-8 mt-4">
+                                <div class="tree-branch glass-dark p-4 rounded-full w-20 h-20 flex items-center justify-center" style="bottom: 0; left: -100px;">
+                                    <i class="fas fa-map-marked-alt text-green-400 text-2xl"></i>
+                                </div>
+                                <div class="tree-branch glass-dark p-4 rounded-full w-20 h-20 flex items-center justify-center" style="bottom: 40px;">
+                                    <i class="fas fa-monument text-yellow-400 text-2xl"></i>
+                                </div>
+                                <div class="tree-branch glass-dark p-4 rounded-full w-20 h-20 flex items-center justify-center" style="bottom: 80px; right: -100px;">
+                                    <i class="fas fa-flag text-red-400 text-2xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+                        <div class="glass-dark p-6 rounded-2xl">
+                            <h3 class="text-2xl font-semibold mb-6 bangla-font">অর্জনসমূহ</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center p-3 rounded-lg bg-gradient-to-r from-yellow-900/30 to-transparent">
+                                    <i class="fas fa-trophy text-yellow-400 text-2xl mr-4"></i>
+                                    <div>
+                                        <p class="font-medium bangla-font">প্রথম পদক্ষেপ</p>
+                                        <p class="text-sm opacity-70">প্রথম পাঠ সম্পন্ন</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center p-3 rounded-lg bg-gradient-to-r from-green-900/30 to-transparent">
+                                    <i class="fas fa-fire text-orange-400 text-2xl mr-4"></i>
+                                    <div>
+                                        <p class="font-medium bangla-font">সপ্তাহ যোদ্ধা</p>
+                                        <p class="text-sm opacity-70">৭ দিনের শেখার ধারা</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center p-3 rounded-lg bg-gradient-to-r from-red-900/30 to-transparent opacity-50">
+                                    <i class="fas fa-crown text-purple-400 text-2xl mr-4"></i>
+                                    <div>
+                                        <p class="font-medium bangla-font">জ্ঞান মাস্টার</p>
+                                        <p class="text-sm opacity-70">৫০টি পাঠ সম্পন্ন</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-dark p-6 rounded-2xl">
+                            <h3 class="text-2xl font-semibold mb-6 bangla-font">শেখার পরিসংখ্যান</h3>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center p-3 rounded-lg hover:bg-white/5 transition">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-book text-green-400 mr-3"></i>
+                                        <span>সম্পন্ন পাঠ</span>
+                                    </div>
+                                    <span class="font-bold text-xl">১৫</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 rounded-lg hover:bg-white/5 transition">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-clock text-yellow-400 mr-3"></i>
+                                        <span>মোট শেখার সময়</span>
+                                    </div>
+                                    <span class="font-bold text-xl">৭৫ মিনিট</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 rounded-lg hover:bg-white/5 transition">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-fire text-red-400 mr-3"></i>
+                                        <span>চলমান ধারা</span>
+                                    </div>
+                                    <span class="font-bold text-xl">৫ দিন</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 rounded-lg hover:bg-white/5 transition">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-star text-blue-400 mr-3"></i>
+                                        <span>জ্ঞান পয়েন্ট</span>
+                                    </div>
+                                    <span class="font-bold text-xl">১২৫০ XP</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Profile View -->
+            <div id="profile-view" class="w-full max-w-4xl hidden">
+                <div class="glass p-8">
+                    <h2 class="text-3xl font-bold mb-8 text-center bangla-font">আপনার প্রোফাইল</h2>
+                    
+                    <div class="flex flex-col items-center mb-10">
+                        <div class="relative mb-4">
+                            <div class="w-32 h-32 rounded-full bg-gradient-to-br from-green-500 via-red-500 to-yellow-500 flex items-center justify-center">
+                                <i class="fas fa-user text-5xl text-white"></i>
+                            </div>
+                            <div class="absolute -bottom-2 -right-2 bg-green-500 text-white rounded-full w-10 h-10 flex items-center justify-center">
+                                <i class="fas fa-check"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-2xl font-semibold bangla-font">অন্বেষক</h3>
+                        <p class="opacity-80">স্তর ৫ জ্ঞান সন্ধানী</p>
+                        <div class="mt-4 flex items-center space-x-2">
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <i class="fas fa-star text-gray-600"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-dark p-6 rounded-2xl mb-6">
+                        <h3 class="text-xl font-semibold mb-4 bangla-font">সাবস্ক্রিপশন স্ট্যাটাস</h3>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium text-lg">মিনিমাইন্ড ফ্রি</p>
+                                <p class="text-sm opacity-80">দৈনিক পাঠে প্রবেশাধিকার</p>
+                                <p class="text-xs mt-2 text-green-400"><i class="fas fa-check-circle mr-1"></i>ডিসেম্বর ৩১, ২০২৩ পর্যন্ত সক্রিয়</p>
+                            </div>
+                            <button class="px-6 py-3 bg-gradient-to-r from-green-600 to-red-500 rounded-xl hover:from-green-700 hover:to-red-600 transition transform hover:scale-105">
+                                <i class="fas fa-crown mr-2"></i>প্রো আপগ্রেড করুন
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-dark p-6 rounded-2xl">
+                        <h3 class="text-xl font-semibold mb-6 bangla-font">পছন্দসমূহ</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center p-3 rounded-lg hover:bg-white/5 transition">
+                                <div class="flex items-center">
+                                    <i class="fas fa-bell text-green-400 mr-3"></i>
+                                    <span>দৈনিক শেখার রিমাইন্ডার</span>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" checked>
+                                    <div class="w-14 h-7 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-600"></div>
+                                </label>
+                            </div>
+                            <div class="flex justify-between items-center p-3 rounded-lg hover:bg-white/5 transition">
+                                <div class="flex items-center">
+                                    <i class="fas fa-volume-up text-yellow-400 mr-3"></i>
+                                    <span>সাউন্ড ইফেক্ট</span>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" class="sr-only peer" checked>
+                                    <div class="w-14 h-7 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-yellow-600"></div>
+                                </label>
+                            </div>
+                            <div class="flex justify-between items-center p-3 rounded-lg hover:bg-white/5 transition">
+                                <div class="flex items-center">
+                                    <i class="fas fa-microphone text-red-400 mr-3"></i>
+                                    <span>বর্ণনাকারী কণ্ঠ</span>
+                                </div>
+                                <select class="bg-gray-800 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                                    <option>সারা (ডিফল্ট)</option>
+                                    <option>মাইকেল</option>
+                                    <option>এমা</option>
+                                    <option>ডেভিড</option>
+                                </select>
+                            </div>
+                            <div class="flex justify-between items-center p-3 rounded-lg hover:bg-white/5 transition">
+                                <div class="flex items-center">
+                                    <i class="fas fa-language text-blue-400 mr-3"></i>
+                                    <span>ভাষা</span>
+                                </div>
+                                <select class="bg-gray-800 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                                    <option>বাংলা</option>
+                                    <option>English</option>
+                                    <option>हिन्दी</option>
+                                    <option>Español</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="glass m-4 p-4 text-center text-sm opacity-80">
+            <p>© ২০২৩ মিনিমাইন্ড ৩ডি বাংলাদেশ। অন্বেষণ করুন। শিখুন। বৃদ্ধি পান।</p>
+        </footer>
+    </div>
+    
+    <!-- Notification Container -->
+    <div id="notification-container"></div>
+    
+    <script>
+        // Three.js Scene Setup
+        let scene, camera, renderer, portal, particles;
+        let isLessonView = false;
+        
+        function initThreeJS() {
+            // Scene
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x0a3d2e, 1, 10);
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 0);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
+            scene.add(ambientLight);
+            
+            const pointLight1 = new THREE.PointLight(0x008040, 1, 100);
+            pointLight1.position.set(5, 5, 5);
+            scene.add(pointLight1);
+            
+            const pointLight2 = new THREE.PointLight(0xf42a41, 1, 100);
+            pointLight2.position.set(-5, -5, 5);
+            scene.add(pointLight2);
+            
+            // Create Portal
+            createPortal();
+            
+            // Create floating particles
+            createParticles();
+            
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+            
+            // Start animation
+            animate();
+        }
+        
+        function createPortal() {
+            // Create a complex portal geometry
+            const group = new THREE.Group();
+            
+            // Outer ring
+            const outerGeometry = new THREE.TorusGeometry(3, 0.3, 16, 100);
+            const outerMaterial = new THREE.MeshPhongMaterial({
+                color: 0x008040,
+                emissive: 0x004020,
+                shininess: 100,
+                transparent: true,
+                opacity: 0.8
+            });
+            const outerRing = new THREE.Mesh(outerGeometry, outerMaterial);
+            group.add(outerRing);
+            
+            // Inner ring
+            const innerGeometry = new THREE.TorusGeometry(2.5, 0.2, 16, 100);
+            const innerMaterial = new THREE.MeshPhongMaterial({
+                color: 0xf42a41,
+                emissive: 0x8b0000,
+                shininess: 100,
+                transparent: true,
+                opacity: 0.8
+            });
+            const innerRing = new THREE.Mesh(innerGeometry, innerMaterial);
+            group.add(innerRing);
+            
+            // Central sphere
+            const sphereGeometry = new THREE.SphereGeometry(1.5, 32, 32);
+            const sphereMaterial = new THREE.MeshPhongMaterial({
+                color: 0x008040,
+                emissive: 0x004020,
+                transparent: true,
+                opacity: 0.3,
+                wireframe: true
+            });
+            const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+            group.add(sphere);
+            
+            portal = group;
+            scene.add(portal);
+        }
+        
+        function createParticles() {
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCount = 1000;
+            const posArray = new Float32Array(particlesCount * 3);
+            const colorArray = new Float32Array(particlesCount * 3);
+            
+            for (let i = 0; i < particlesCount * 3; i += 3) {
+                posArray[i] = (Math.random() - 0.5) * 10;
+                posArray[i + 1] = (Math.random() - 0.5) * 10;
+                posArray[i + 2] = (Math.random() - 0.5) * 10;
+                
+                const color = new THREE.Color();
+                color.setHSL(Math.random() * 0.2 + 0.3, 1, 0.5);
+                colorArray[i] = color.r;
+                colorArray[i + 1] = color.g;
+                colorArray[i + 2] = color.b;
+            }
+            
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+            
+            const particlesMaterial = new THREE.PointsMaterial({
+                size: 0.05,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+            
+            particles = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particles);
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (portal) {
+                portal.rotation.x += 0.003;
+                portal.rotation.y += 0.005;
+                portal.children[2].rotation.x += 0.01;
+                portal.children[2].rotation.y += 0.01;
+            }
+            
+            if (particles) {
+                particles.rotation.y += 0.0005;
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        // App State Management
+        const appState = {
+            currentView: 'home',
+            currentLesson: 0,
+            quizAnswers: {},
+            lessons: [
+                {
+                    title: "বাংলাদেশের ভূমিকা",
+                    content: "বাংলাদেশ দক্ষিণ এশিয়ার একটি দেশ যা ভারত ও মিয়ানমার দ্বারা বেষ্টিত। এর রাজধানী ঢাকা এবং এটি বিশ্বের অন্যতম ঘনবসতিপূর্ণ দেশ। বাংলাদেশের ইতিহাস হাজার বছরের পুরনো, যা প্রাচীন সভ্যতা থেকে শুরু করে আধুনিক জাতি রাষ্ট্র পর্যন্ত বিস্তৃত।",
+                    funFact: "বাংলাদেশের জাতীয় ফুল শাপলা, জাতীয় পাখি দোয়েল, জাতীয় ফল কাঁঠাল এবং জাতীয় মাছ ইলিশ।",
+                    interactive: true,
+                    model: "bangladesh-intro"
+                },
+                {
+                    title: "প্রাচীন বাংলা ও পাল সাম্রাজ্য",
+                    content: "প্রাচীন বাংলার ইতিহাস চতুর্থ শতাব্দীতে গুপ্ত সাম্রাজ্যের অধীনে শুরু হয়। অষ্টম শতাব্দীতে গোপাল পাল সাম্রাজ্য প্রতিষ্ঠা করেন, যা চার শতাব্দী ধরে বাংলা শাসন করে। পাল যুগে বৌদ্ধ ধর্ম ও শিক্ষার ব্যাপক উন্নতি হয়।",
+                    funFact: "পাল সাম্রাজ্যের সময় বিক্রমশিলা বিশ্ববিদ্যালয় প্রতিষ্ঠিত হয়, যা সেই সময়ের এশিয়ার অন্যতম প্রধান শিক্ষা কেন্দ্র ছিল।",
+                    interactive: true,
+                    model: "pala-empire"
+                },
+                {
+                    title: "মুঘল বাংলা ও ব্রিটিশ শাসন",
+                    content: "ষোড়শ শতাব্দীতে মুঘল সম্রাট আকবর বাংলা জয় করেন। মুঘল আমলে বাংলা 'সুবা বাংলা' নামে পরিচিত ছিল এবং এটি মুঘল সাম্রাজ্যের সবচেয়ে ধনী প্রদেশ ছিল। আঠারো শতকে ব্রিটিশ ইস্ট ইন্ডিয়া কোম্পানি বাংলার নিয়ন্ত্রণ নেয় এবং ১৮৫৭ সালের সিপাহী বিদ্রোহের পর সরাসরি ব্রিটিশ শাসন শুরু হয়।",
+                    funFact: "মুঘল আমলে বাংলার রাজধানী ছিল ঢাকা, যা 'জাহাঙ্গীরনগর' নামে পরিচিত ছিল এবং সেই সময় এটি বিশ্বের অন্যতম সমৃদ্ধশালী শহর ছিল।",
+                    interactive: true,
+                    model: "mughal-bengal"
+                },
+                {
+                    title: "ভাষা আন্দোলন ও স্বাধীনতা সংগ্রাম",
+                    content: "১৯৪৭ সালে ভারত বিভাগের পর পূর্ব বাংলা পাকিস্তানের অংশ হয়। ১৯৫২ সালে পাকিস্তান সরকার উর্দুকে একমাত্র রাষ্ট্রভাষা করার চেষ্টা করলে বাঙালিরা ভাষা আন্দোলন শুরু করে। ২১শে ফেব্রুয়ারি ঢাকায় পুলিশের গুলিতে শহীদ হন সালাম, বরকত, রফিক ও জব্বার। এরপর ১৯৭১ সালের ২৫শে মার্চ বঙ্গবন্ধু শেখ মুজিবুর রহমান স্বাধীনতা ঘোষণা করলে নয় মাসব্যাপী মুক্তিযুদ্ধ শুরু হয়।",
+                    funFact: "বাংলাদেশ একমাত্র দেশ যারা ভাষার জন্য রক্ত দিয়েছে এবং ২১শে ফেব্রুয়ারি আন্তর্জাতিক মাতৃভাষা দিবস হিসেবে পালিত হয়।",
+                    interactive: true,
+                    model: "language-movement"
+                },
+                {
+                    title: "স্বাধীন বাংলাদেশ: সংস্কৃতি ও অর্জন",
+                    content: "১৯৭১ সালের ১৬ই ডিসেম্বর বাংলাদেশ স্বাধীনতা লাভ করে। স্বাধীনতার পর বাংলাদেশ কৃষি, শিল্প, শিক্ষা ও স্বাস্থ্য খাতে উন্নতি সাধন করেছে। বাংলাদেশের সংস্কৃতি সমৃদ্ধ যার মধ্যে রয়েছে লোকসংগীত, নৃত্য, নাটক, কবিতা এবং উৎসব। বাংলাদেশ বিশ্বের দ্বিতীয় বৃহত্তম পোশাক রপ্তানিকারক দেশ এবং এটি দারিদ্র্য হ্রাসে বিশ্বে রোল মডেল হিসেবে পরিচিত।",
+                    funFact: "বাংলাদেশের কক্সবাজার বিশ্বের দীর্ঘতম প্রাকৃতিক সমুদ্র সৈকত এবং সুন্দরবন বিশ্বের বৃহত্তম ম্যানগ্রোভ বন।",
+                    interactive: true,
+                    model: "modern-bangladesh"
+                }
+            ],
+            quiz: [
+                {
+                    question: "বাংলাদেশ কবে স্বাধীনতা লাভ করে?",
+                    options: [
+                        "২৬শে মার্চ, ১৯৭১",
+                        "১৬ই ডিসেম্বর, ১৯৭১",
+                        "২১শে ফেব্রুয়ারি, ১৯৫২",
+                        "১৪ই আগস্ট, ১৯৪৭"
+                    ],
+                    correct: 1,
+                    explanation: "বাংলাদেশ ১৬ই ডিসেম্বর, ১৯৭১ সালে পাকিস্তান থেকে স্বাধীনতা লাভ করে। এই দিনটি বিজয় দিবস হিসেবে পালিত হয়।"
+                },
+                {
+                    question: "পাল সাম্রাজ্যের প্রতিষ্ঠাতা কে ছিলেন?",
+                    options: [
+                        "ধর্মপাল",
+                        "দেবপাল",
+                        "মহিপাল",
+                        "গোপাল"
+                    ],
+                    correct: 3,
+                    explanation: "গোপাল অষ্টম শতাব্দীতে পাল সাম্রাজ্য প্রতিষ্ঠা করেন। তিনি বাংলার প্রথম স্বাধীন বৌদ্ধ শাসক ছিলেন।"
+                },
+                {
+                    question: "কোন দিনটি আন্তর্জাতিক মাতৃভাষা দিবস হিসেবে পালিত হয়?",
+                    options: [
+                        "২৬শে মার্চ",
+                        "১৬ই ডিসেম্বর",
+                        "২১শে ফেব্রুয়ারি",
+                        "১৪ই আগস্ট"
+                    ],
+                    correct: 2,
+                    explanation: "২১শে ফেব্রুয়ারি আন্তর্জাতিক মাতৃভাষা দিবস হিসেবে পালিত হয়। এই দিনে ১৯৫২ সালে বাংলা ভাষার জন্য ঢাকায় শহীদ হন সালাম, বরকত, রফিক ও জব্বার।"
+                },
+                {
+                    question: "বাংলাদেশের জাতীয় স্মৃতিসৌধ কোথায় অবস্থিত?",
+                    options: [
+                        "ঢাকা",
+                        "চট্টগ্রাম",
+                        "সাভার",
+                        "খুলনা"
+                    ],
+                    correct: 2,
+                    explanation: "বাংলাদেশের জাতীয় স্মৃতিসৌধ ঢাকার অদূরে সাভারে অবস্থিত। এটি ১৯৭১ সালের মুক্তিযুদ্ধে শহীদদের স্মরণে নির্মিত।"
+                },
+                {
+                    question: "বাংলাদেশের কোন নদীকে 'দেশের জীবনরেখা' বলা হয়?",
+                    options: [
+                        "পদ্মা",
+                        "মেঘনা",
+                        "যমুনা",
+                        "ব্রহ্মপুত্র"
+                    ],
+                    correct: 0,
+                    explanation: "পদ্মা নদীকে বাংলাদেশের 'জীবনরেখা' বলা হয়। এটি দেশের দক্ষিণ-পশ্চিমাঞ্চলের জনজীবনে গুরুত্বপূর্ণ ভূমিকা পালন করে।"
+                }
+            ]
+        };
+        
+        // View Management
+        function showView(viewName) {
+            // Hide all views
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('lesson-view').classList.add('hidden');
+            document.getElementById('progress-view').classList.add('hidden');
+            document.getElementById('profile-view').classList.add('hidden');
+            
+            // Show selected view
+            document.getElementById(`${viewName}-view`).classList.remove('hidden');
+            
+            appState.currentView = viewName;
+            
+            // Update 3D scene based on view
+            if (viewName === 'home') {
+                isLessonView = false;
+                if (portal) portal.visible = true;
+                if (particles) particles.visible = true;
+            } else {
+                isLessonView = true;
+                if (portal) portal.visible = false;
+                if (particles) particles.visible = false;
+            }
+        }
+        
+        // Lesson Management
+        function loadLesson(lessonIndex) {
+            const lesson = appState.lessons[lessonIndex];
+            const lessonContent = document.getElementById('lesson-content');
+            
+            let interactiveContent = '';
+            if (lesson.interactive) {
+                interactiveContent = `
+                    <div class="model-viewer glass-dark p-4 rounded-xl mb-6">
+                        <div class="relative h-full">
+                            <img src="https://picsum.photos/seed/${lesson.model}/800/400.jpg" alt="3D Model" class="w-full h-full object-cover rounded-lg">
+                            <div class="hotspot" style="top: 30%; left: 20%;" data-info="ঐতিহাসিক স্থান">
+                                <i class="fas fa-info text-white"></i>
+                            </div>
+                            <div class="hotspot" style="top: 50%; left: 50%;" data-info="গুরুত্বপূর্ণ ঘটনা">
+                                <i class="fas fa-info text-white"></i>
+                            </div>
+                            <div class="hotspot" style="top: 20%; left: 70%;" data-info="সাংস্কৃতিক উপাদান">
+                                <i class="fas fa-info text-white"></i>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            lessonContent.innerHTML = `
+                <div class="glass-dark p-6 rounded-2xl">
+                    <h3 class="text-2xl font-semibold mb-4 bangla-font">${lesson.title}</h3>
+                    ${interactiveContent}
+                    <div class="prose prose-invert max-w-none">
+                        <p class="text-lg mb-4 bangla-font">${lesson.content}</p>
+                        <div class="glass p-4 rounded-xl mt-4">
+                            <p class="text-sm bangla-font"><i class="fas fa-lightbulb text-yellow-400 mr-2"></i><strong>মজার তথ্য:</strong> ${lesson.funFact}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Add hotspot interactions
+            document.querySelectorAll('.hotspot').forEach(hotspot => {
+                hotspot.addEventListener('click', function() {
+                    const info = this.dataset.info;
+                    showNotification(`অন্বেষণ করা হচ্ছে: ${info}`, 'info');
+                });
+            });
+            
+            // Update progress
+            updateLessonProgress();
+            
+            // Update navigation buttons
+            document.getElementById('prev-btn').disabled = lessonIndex === 0;
+            
+            if (lessonIndex === appState.lessons.length - 1) {
+                document.getElementById('next-btn').innerHTML = 'কুইজ দিন<i class="fas fa-arrow-right ml-2"></i>';
+            } else {
+                document.getElementById('next-btn').innerHTML = 'পরবর্তী<i class="fas fa-arrow-right ml-2"></i>';
+            }
+        }
+        
+        function updateLessonProgress() {
+            const progress = ((appState.currentLesson + 1) / appState.lessons.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('progress-text').textContent = `${appState.currentLesson + 1}/${appState.lessons.length}`;
+        }
+        
+        // Quiz Management
+        function showQuiz() {
+            const lessonContent = document.getElementById('lesson-content');
+            appState.quizAnswers = {};
+            
+            lessonContent.innerHTML = `
+                <div class="quiz-container glass-dark p-6 rounded-2xl">
+                    <h3 class="text-2xl font-semibold mb-6 bangla-font">জ্ঞান চ্যালেঞ্জ</h3>
+                    <p class="text-lg mb-6 opacity-80 bangla-font">বাংলাদেশের ইতিহাস সম্পর্কে আপনার জ্ঞান পরীক্ষা করুন!</p>
+                    
+                    <div id="quiz-questions" class="space-y-6">
+                        <!-- Quiz questions will be dynamically inserted here -->
+                    </div>
+                    
+                    <div id="quiz-results" class="mt-8 hidden">
+                        <div class="glass p-6 rounded-xl text-center">
+                            <div class="text-6xl mb-4" id="result-icon"></div>
+                            <h4 class="text-2xl font-semibold mb-2 bangla-font" id="result-title"></h4>
+                            <p class="text-lg mb-4 bangla-font" id="result-message"></p>
+                            <div class="flex justify-center space-x-4">
+                                <button id="review-answers-btn" class="px-6 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 transition">
+                                    <i class="fas fa-redo mr-2"></i>উত্তর পর্যালোচনা
+                                </button>
+                                <button id="finish-quiz-btn" class="px-6 py-3 rounded-lg bg-gradient-to-r from-green-600 to-red-500 hover:from-green-700 hover:to-red-600 transition">
+                                    <i class="fas fa-check mr-2"></i>পাঠ সম্পন্ন করুন
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Load quiz questions
+            loadQuizQuestions();
+        }
+        
+        function loadQuizQuestions() {
+            const quizContainer = document.getElementById('quiz-questions');
+            quizContainer.innerHTML = '';
+            
+            appState.quiz.forEach((question, index) => {
+                const questionElement = document.createElement('div');
+                questionElement.className = 'quiz-question glass p-6 rounded-xl';
+                questionElement.innerHTML = `
+                    <h4 class="text-lg font-semibold mb-4 bangla-font">প্রশ্ন ${index + 1}: ${question.question}</h4>
+                    <div class="space-y-3">
+                        ${question.options.map((option, optIndex) => `
+                            <div class="quiz-option glass p-4 rounded-lg cursor-pointer" data-question="${index}" data-option="${optIndex}">
+                                <div class="flex items-center">
+                                    <div class="w-6 h-6 rounded-full border-2 border-gray-500 mr-3 flex items-center justify-center option-radio">
+                                        <div class="w-3 h-3 rounded-full bg-green-500 hidden"></div>
+                                    </div>
+                                    <span class="bangla-font">${option}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="explanation mt-4 hidden" id="explanation-${index}">
+                        <div class="glass p-4 rounded-lg">
+                            <p class="text-sm bangla-font"><i class="fas fa-info-circle text-green-400 mr-2"></i><span class="explanation-text"></span></p>
+                        </div>
+                    </div>
+                `;
+                quizContainer.appendChild(questionElement);
+            });
+            
+            // Add event listeners to quiz options
+            document.querySelectorAll('.quiz-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    const questionIndex = parseInt(this.dataset.question);
+                    const optionIndex = parseInt(this.dataset.option);
+                    
+                    // Clear previous selection for this question
+                    document.querySelectorAll(`[data-question="${questionIndex}"]`).forEach(opt => {
+                        opt.classList.remove('selected');
+                        opt.querySelector('.option-radio div').classList.add('hidden');
+                    });
+                    
+                    // Mark as selected
+                    this.classList.add('selected');
+                    this.querySelector('.option-radio div').classList.remove('hidden');
+                    
+                    // Store answer
+                    appState.quizAnswers[questionIndex] = optionIndex;
+                    
+                    // Check if all questions are answered
+                    if (Object.keys(appState.quizAnswers).length === appState.quiz.length) {
+                        showQuizResults();
+                    }
+                });
+            });
+        }
+        
+        function showQuizResults() {
+            let correctCount = 0;
+            
+            // Check answers and show explanations
+            appState.quiz.forEach((question, index) => {
+                const userAnswer = appState.quizAnswers[index];
+                const isCorrect = userAnswer === question.correct;
+                
+                if (isCorrect) correctCount++;
+                
+                // Update option styling
+                document.querySelectorAll(`[data-question="${index}"]`).forEach((opt, optIndex) => {
+                    if (optIndex === question.correct) {
+                        opt.classList.add('correct');
+                    } else if (optIndex === userAnswer && !isCorrect) {
+                        opt.classList.add('incorrect');
+                    }
+                    opt.style.pointerEvents = 'none';
+                });
+                
+                // Show explanation
+                const explanation = document.getElementById(`explanation-${index}`);
+                explanation.classList.remove('hidden');
+                explanation.querySelector('.explanation-text').textContent = question.explanation;
+            });
+            
+            // Calculate score
+            const score = Math.round((correctCount / appState.quiz.length) * 100);
+            
+            // Show results
+            const resultsContainer = document.getElementById('quiz-results');
+            const resultIcon = document.getElementById('result-icon');
+            const resultTitle = document.getElementById('result-title');
+            const resultMessage = document.getElementById('result-message');
+            
+            if (score >= 80) {
+                resultIcon.innerHTML = '<i class="fas fa-trophy text-yellow-400"></i>';
+                resultTitle.textContent = 'অসাধারণ!';
+                resultMessage.textContent = `আপনি ${score}% পেয়েছেন! আপনি এই বিষয়ে দক্ষ।`;
+            } else if (score >= 60) {
+                resultIcon.innerHTML = '<i class="fas fa-star text-green-400"></i>';
+                resultTitle.textContent = 'ভালো কাজ!';
+                resultMessage.textContent = `আপনি ${score}% পেয়েছেন। আপনার বোঝাপড়া ভালো।`;
+            } else {
+                resultIcon.innerHTML = '<i class="fas fa-redo text-orange-400"></i>';
+                resultTitle.textContent = 'আরও শিখুন!';
+                resultMessage.textContent = `আপনি ${score}% পেয়েছেন। উপাদানটি পর্যালোচনা করুন এবং আবার চেষ্টা করুন।`;
+            }
+            
+            resultsContainer.classList.remove('hidden');
+            
+            // Add event listeners to result buttons
+            document.getElementById('review-answers-btn').addEventListener('click', function() {
+                resultsContainer.classList.add('hidden');
+            });
+            
+            document.getElementById('finish-quiz-btn').addEventListener('click', function() {
+                showView('home');
+                appState.currentLesson = 0;
+                showNotification(`পাঠ সম্পন্ন হয়েছে! +${score} XP`, 'success');
+            });
+        }
+        
+        // Notification System
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = 'notification glass p-4 rounded-xl';
+            
+            let icon = '';
+            let iconColor = '';
+            
+            switch(type) {
+                case 'success':
+                    icon = 'fa-check-circle';
+                    iconColor = 'text-green-400';
+                    break;
+                case 'error':
+                    icon = 'fa-exclamation-circle';
+                    iconColor = 'text-red-400';
+                    break;
+                case 'info':
+                default:
+                    icon = 'fa-info-circle';
+                    iconColor = 'text-green-400';
+                    break;
+            }
+            
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas ${icon} ${iconColor} text-2xl mr-3"></i>
+                    <span class="font-medium bangla-font">${message}</span>
+                </div>
+            `;
+            
+            document.getElementById('notification-container').appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 100);
+            
+            // Remove after 4 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 4000);
+        }
+        
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Three.js
+            initThreeJS();
+            
+            // Navigation buttons
+            document.getElementById('home-btn').addEventListener('click', () => showView('home'));
+            document.getElementById('progress-btn').addEventListener('click', () => showView('progress'));
+            document.getElementById('profile-btn').addEventListener('click', () => showView('profile'));
+            
+            // Start lesson button
+            document.getElementById('start-lesson-btn').addEventListener('click', () => {
+                showView('lesson');
+                loadLesson(0);
+            });
+            
+            // Exit lesson button
+            document.getElementById('exit-lesson-btn').addEventListener('click', () => {
+                showView('home');
+                appState.currentLesson = 0;
+            });
+            
+            // Lesson navigation buttons
+            document.getElementById('prev-btn').addEventListener('click', () => {
+                if (appState.currentLesson > 0) {
+                    appState.currentLesson--;
+                    loadLesson(appState.currentLesson);
+                }
+            });
+            
+            document.getElementById('next-btn').addEventListener('click', () => {
+                if (appState.currentLesson < appState.lessons.length - 1) {
+                    appState.currentLesson++;
+                    loadLesson(appState.currentLesson);
+                } else {
+                    showQuiz();
+                }
+            });
+            
+            // Lesson cards
+            document.querySelectorAll('.lesson-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    showView('lesson');
+                    loadLesson(0);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
